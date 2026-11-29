@@ -155,6 +155,5 @@ The backend includes authentication, user profiles, scheme management, eligibili
 
 [GitHub – SchemePilot](https://github.com/Akash117ops/SchemePilot)
 
----
 
 *SchemePilot is a personal software development project intended to make government scheme discovery and eligibility checking more accessible.*
