@@ -8,7 +8,7 @@ SchemePilot aims to simplify the process of finding relevant government welfare 
 
 ## Tech Stack
 
-### Backend
+## Backend
 - Python
 - FastAPI
 - SQLAlchemy
@@ -17,7 +17,7 @@ SchemePilot aims to simplify the process of finding relevant government welfare 
 - JWT Authentication
 - Alembic (Database Migrations)
 
-### Frontend
+## Frontend
 - React
 - JavaScript
 - CSS
