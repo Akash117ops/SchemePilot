@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+
 import {
   Save,
   User,
@@ -11,7 +11,6 @@ import {
   updateProfile,
 } from "../services/api";
 import { useAuth } from "../context/AuthContext";
-
 import Navbar from "../components/Navbar";
 
 function Profile() {
@@ -29,6 +28,7 @@ function Profile() {
   const [profileExists, setProfileExists] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isProfileChecked, setIsProfileChecked] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -47,12 +47,14 @@ function Profile() {
         });
 
         setProfileExists(true);
-      } catch (error) {
-        if (error.message === "Profile not found") {
+        setIsProfileChecked(true);
+      } catch (err) {
+        if (err.message === "Profile not found") {
           setProfileExists(false);
+          setIsProfileChecked(true);
         } else {
           setError(
-            error.message || "Unable to load your profile."
+            err.message || "Unable to load your profile. Please try again."
           );
         }
       } finally {
@@ -78,25 +80,44 @@ function Profile() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (!isProfileChecked) {
+      setError("Your profile could not be verified. Please reload the page.");
+      return;
+    }
+
+    const age = Number(form.age);
+    const annualIncome = Number(form.annual_income);
+
+    if (
+      !Number.isInteger(age) ||
+      age < 1 ||
+      age > 120 ||
+      !Number.isFinite(annualIncome) ||
+      annualIncome < 0
+    ) {
+      setError("Please enter valid age and annual income values.");
+      return;
+    }
+
+    const profileData = {
+      age,
+      gender: form.gender,
+      state: form.state.trim(),
+      category: form.category,
+      occupation: form.occupation.trim(),
+      annual_income: annualIncome,
+    };
+
+    if (!profileData.state || !profileData.occupation) {
+      setError("Please complete all required fields.");
+      return;
+    }
+
     setError("");
     setSuccess("");
     setIsSaving(true);
 
-    const profileData = {
-      age: Number(form.age),
-      gender: form.gender,
-      state: form.state,
-      category: form.category,
-      occupation: form.occupation,
-      annual_income: Number(form.annual_income),
-    };
-
     try {
-      console.log(
-        "PROFILE EXISTS BEFORE SUBMIT:",
-        profileExists
-      );
-
       if (profileExists) {
         await updateProfile(profileData);
         setSuccess("Profile updated successfully.");
@@ -105,9 +126,9 @@ function Profile() {
         setProfileExists(true);
         setSuccess("Profile created successfully.");
       }
-    } catch (error) {
+    } catch (err) {
       setError(
-        error.message || "Unable to save your profile."
+        err.message || "Unable to save your profile. Please try again."
       );
     } finally {
       setIsSaving(false);
@@ -121,7 +142,6 @@ function Profile() {
 
         <div className="profile-loading-content">
           <div className="protected-loading-spinner" />
-
           <p>Loading your profile...</p>
         </div>
       </div>
@@ -144,16 +164,13 @@ function Profile() {
           </div>
 
           <div>
-            <p className="profile-eyebrow">
-              YOUR PROFILE
-            </p>
+            <p className="profile-eyebrow">YOUR PROFILE</p>
 
             <h1>Tell us about yourself</h1>
 
             <p>
               Your information helps SchemePilot determine
-              which government schemes may be relevant to
-              you.
+              which government schemes may be relevant to you.
             </p>
           </div>
         </motion.div>
@@ -178,13 +195,19 @@ function Profile() {
           </div>
 
           {error && (
-            <div className="profile-message profile-error">
+            <div
+              className="profile-message profile-error"
+              role="alert"
+            >
               {error}
             </div>
           )}
 
           {success && (
-            <div className="profile-message profile-success">
+            <div
+              className="profile-message profile-success"
+              role="status"
+            >
               {success}
             </div>
           )}
@@ -203,6 +226,7 @@ function Profile() {
                   type="number"
                   min="1"
                   max="120"
+                  step="1"
                   placeholder="Enter your age"
                   value={form.age}
                   onChange={handleChange}
@@ -220,10 +244,7 @@ function Profile() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">
-                    Select gender
-                  </option>
-
+                  <option value="">Select gender</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
@@ -245,9 +266,7 @@ function Profile() {
               </div>
 
               <div className="profile-field">
-                <label htmlFor="category">
-                  Social category
-                </label>
+                <label htmlFor="category">Social category</label>
 
                 <select
                   id="category"
@@ -256,14 +275,8 @@ function Profile() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">
-                    Select category
-                  </option>
-
-                  <option value="General">
-                    General
-                  </option>
-
+                  <option value="">Select category</option>
+                  <option value="General">General</option>
                   <option value="OBC">OBC</option>
                   <option value="SC">SC</option>
                   <option value="ST">ST</option>
@@ -272,9 +285,7 @@ function Profile() {
               </div>
 
               <div className="profile-field">
-                <label htmlFor="occupation">
-                  Occupation
-                </label>
+                <label htmlFor="occupation">Occupation</label>
 
                 <input
                   id="occupation"
@@ -297,6 +308,7 @@ function Profile() {
                   name="annual_income"
                   type="number"
                   min="0"
+                  step="any"
                   placeholder="e.g. 300000"
                   value={form.annual_income}
                   onChange={handleChange}
@@ -314,7 +326,7 @@ function Profile() {
               <button
                 type="submit"
                 className="profile-save"
-                disabled={isSaving}
+                disabled={isSaving || !isProfileChecked}
               >
                 <Save size={17} />
 
