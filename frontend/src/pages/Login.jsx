@@ -1,3 +1,4 @@
+
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -29,25 +30,45 @@ function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (isLoading) return;
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !password) {
+      setServerError("Please enter your email and password.");
+      return;
+    }
+
     setServerError("");
     setIsLoading(true);
 
     try {
-      const data = await loginUser(email, password);
+      const data = await loginUser(normalizedEmail, password);
 
-      // Store the JWT for authenticated API requests.
+      if (!data?.access_token) {
+        throw new Error("Login failed. Please try again.");
+      }
+
       login(data.access_token);
 
-      // Remove the registration success message from history state.
-      window.history.replaceState({}, document.title);
-
-      navigate("/dashboard");
+      navigate("/dashboard", {
+        replace: true,
+        state: null,
+      });
     } catch (error) {
       setServerError(
         error.message || "Invalid email or password."
       );
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleFieldChange = (setter) => (event) => {
+    setter(event.target.value);
+
+    if (serverError) {
+      setServerError("");
     }
   };
 
@@ -83,19 +104,24 @@ function Login() {
         </div>
 
         {registrationSuccess && (
-          <div className="auth-server-success">
+          <div
+            className="auth-server-success"
+            role="status"
+          >
             {registrationSuccess}
           </div>
         )}
 
         {serverError && (
-          <div className="auth-server-error">
+          <div
+            className="auth-server-error"
+            role="alert"
+          >
             {serverError}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="auth-form">
-          {/* Email */}
           <div className="form-group">
             <label htmlFor="email">Email address</label>
 
@@ -107,24 +133,16 @@ function Login() {
                 type="email"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={handleFieldChange(setEmail)}
+                autoComplete="email"
+                maxLength={254}
                 required
               />
             </div>
           </div>
 
-          {/* Password */}
           <div className="form-group">
-            <div className="password-label-row">
-              <label htmlFor="password">Password</label>
-
-              <button
-                type="button"
-                className="forgot-password"
-              >
-                Forgot password?
-              </button>
-            </div>
+            <label htmlFor="password">Password</label>
 
             <div className="input-wrapper">
               <LockKeyhole size={18} />
@@ -134,20 +152,18 @@ function Login() {
                 type="password"
                 placeholder="Enter your password"
                 value={password}
-                onChange={(event) =>
-                  setPassword(event.target.value)
-                }
+                onChange={handleFieldChange(setPassword)}
+                autoComplete="current-password"
                 required
               />
             </div>
           </div>
 
-          {/* Submit */}
           <button
-  type="submit"
-  className="sp-button sp-button-primary sp-button-full"
-  disabled={isLoading}
->
+            type="submit"
+            className="sp-button sp-button-primary sp-button-full"
+            disabled={isLoading || !email.trim() || !password}
+          >
             {isLoading ? "Logging in..." : "Login"}
 
             {!isLoading && <ArrowRight size={18} />}
