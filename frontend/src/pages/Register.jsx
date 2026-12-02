@@ -1,3 +1,4 @@
+
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -12,6 +13,8 @@ import {
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { registerUser } from "../services/api";
+
+import { useAuth } from "../context/AuthContext";
 
 const COMMON_PASSWORDS = new Set([
   "password",
@@ -63,6 +66,12 @@ function Register() {
       label: "One special character",
       valid: /[^A-Za-z0-9]/.test(password),
     },
+    {
+      label: "Not a commonly used password",
+      valid:
+        password.length > 0 &&
+        !COMMON_PASSWORDS.has(password.toLowerCase()),
+    },
   ];
 
   const passwordIsCommon = COMMON_PASSWORDS.has(
@@ -71,31 +80,40 @@ function Register() {
 
   const passwordIsValid =
     password.length > 0 &&
-    passwordRules.every((rule) => rule.valid) &&
-    !passwordIsCommon;
+    passwordRules.every((rule) => rule.valid);
 
   const passwordsMatch =
-    confirmPassword.length > 0 && password === confirmPassword;
+    confirmPassword.length > 0 &&
+    password === confirmPassword;
+
+  const clearServerError = () => {
+    if (serverError) {
+      setServerError("");
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (isLoading || !passwordIsValid || !passwordsMatch) {
+      return;
+    }
+
+    const trimmedName = fullName.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!trimmedName || !normalizedEmail) {
+      setServerError("Please enter your name and email address.");
+      return;
+    }
+
     setServerError("");
-
-    if (!passwordIsValid) {
-      return;
-    }
-
-    if (!passwordsMatch) {
-      return;
-    }
-
     setIsLoading(true);
 
     try {
       await registerUser({
-        full_name: fullName,
-        email,
+        full_name: trimmedName,
+        email: normalizedEmail,
         password,
       });
 
@@ -140,17 +158,21 @@ function Register() {
 
         <div className="auth-heading">
           <h1>Create your account</h1>
-          <p>Start discovering government schemes relevant to you.</p>
+          <p>
+            Start discovering government schemes relevant to you.
+          </p>
         </div>
 
         {serverError && (
-          <div className="auth-server-error">
+          <div
+            className="auth-server-error"
+            role="alert"
+          >
             {serverError}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="auth-form">
-          {/* Full Name */}
           <div className="form-group">
             <label htmlFor="full-name">Full name</label>
 
@@ -162,15 +184,18 @@ function Register() {
                 type="text"
                 placeholder="Enter your full name"
                 value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                required
+                onChange={(event) => {
+                  setFullName(event.target.value);
+                  clearServerError();
+                }}
+                autoComplete="name"
                 minLength={2}
                 maxLength={100}
+                required
               />
             </div>
           </div>
 
-          {/* Email */}
           <div className="form-group">
             <label htmlFor="register-email">
               Email address
@@ -184,15 +209,21 @@ function Register() {
                 type="email"
                 placeholder="you@example.com"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  clearServerError();
+                }}
+                autoComplete="email"
+                maxLength={254}
                 required
               />
             </div>
           </div>
 
-          {/* Password */}
           <div className="form-group">
-            <label htmlFor="register-password">Password</label>
+            <label htmlFor="register-password">
+              Password
+            </label>
 
             <div
               className={`input-wrapper ${
@@ -210,9 +241,11 @@ function Register() {
                 type="password"
                 placeholder="Create a strong password"
                 value={password}
-                onChange={(event) =>
-                  setPassword(event.target.value)
-                }
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  clearServerError();
+                }}
+                autoComplete="new-password"
                 required
               />
             </div>
@@ -244,7 +277,6 @@ function Register() {
             )}
           </div>
 
-          {/* Confirm Password */}
           <div className="form-group">
             <label htmlFor="confirm-password">
               Confirm password
@@ -266,9 +298,11 @@ function Register() {
                 type="password"
                 placeholder="Re-enter your password"
                 value={confirmPassword}
-                onChange={(event) =>
-                  setConfirmPassword(event.target.value)
-                }
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  clearServerError();
+                }}
+                autoComplete="new-password"
                 required
               />
             </div>
@@ -286,10 +320,9 @@ function Register() {
             )}
           </div>
 
-          {/* Submit */}
           <button
             type="submit"
-              className="sp-button sp-button-primary sp-button-full"
+            className="sp-button sp-button-primary sp-button-full"
             disabled={
               !passwordIsValid ||
               !passwordsMatch ||
