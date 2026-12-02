@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -23,6 +24,8 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const loadUser = async () => {
       if (!token) {
         setUser(null);
@@ -30,11 +33,14 @@ export function AuthProvider({ children }) {
         return;
       }
 
+      setIsLoading(true);
+
       try {
         const response = await fetch(`${API_BASE_URL}/auth/me`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
+          signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -44,45 +50,64 @@ export function AuthProvider({ children }) {
         const userData = await response.json();
 
         setUser(userData);
-      } catch {
+      } catch (error) {
+        if (error.name === "AbortError") return;
+
         localStorage.removeItem("access_token");
         setToken(null);
         setUser(null);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     };
 
     loadUser();
+
+    return () => controller.abort();
   }, [token]);
 
   const login = async (accessToken) => {
-    // Store token first.
-    localStorage.setItem("access_token", accessToken);
-
-    // Verify the token and load the user before continuing.
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      localStorage.removeItem("access_token");
-      throw new Error("Unable to verify your account. Please try again.");
+    if (!accessToken) {
+      throw new Error("Login failed. No access token received.");
     }
 
-    const userData = await response.json();
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
 
-    setToken(accessToken);
-    setUser(userData);
-    setIsLoading(false);
+      if (!response.ok) {
+        throw new Error(
+          "Unable to verify your account. Please try again."
+        );
+      }
+
+      const userData = await response.json();
+
+      localStorage.setItem("access_token", accessToken);
+      setUser(userData);
+      setToken(accessToken);
+      setIsLoading(false);
+    } catch (error) {
+      localStorage.removeItem("access_token");
+      setToken(null);
+      setUser(null);
+      setIsLoading(false);
+
+      throw error;
+    }
   };
 
   const logout = () => {
     localStorage.removeItem("access_token");
     setToken(null);
     setUser(null);
+    setIsLoading(false);
+
     navigate("/login", { replace: true });
   };
 

@@ -49,7 +49,7 @@ function Login() {
         throw new Error("Login failed. Please try again.");
       }
 
-      login(data.access_token);
+      await login(data.access_token);
 
       navigate("/dashboard", {
         replace: true,
