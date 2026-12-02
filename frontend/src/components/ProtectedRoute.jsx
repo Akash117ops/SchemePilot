@@ -1,3 +1,4 @@
+
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -7,7 +8,11 @@ function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="protected-loading">
+      <div
+        className="protected-loading"
+        role="status"
+        aria-live="polite"
+      >
         <div className="protected-loading-spinner" />
         <p>Checking authentication...</p>
       </div>
@@ -19,7 +24,9 @@ function ProtectedRoute() {
       <Navigate
         to="/login"
         replace
-        state={{ from: location.pathname }}
+        state={{
+          from: `${location.pathname}${location.search}${location.hash}`,
+        }}
       />
     );
   }
