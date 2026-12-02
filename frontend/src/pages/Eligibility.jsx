@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -12,7 +13,6 @@ import {
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { checkEligibility } from "../services/api";
-
 import Navbar from "../components/Navbar";
 
 function Eligibility() {
@@ -44,47 +44,54 @@ function Eligibility() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    setError("");
-    setIsLoading(true);
-    setHasSearched(false);
-
-    const eligibilityData = {
-      age: Number(form.age),
-      gender: form.gender,
-      state: form.state,
-      category: form.category,
-      occupation: form.occupation,
-      annual_income: Number(form.annual_income),
-    };
+    const age = Number(form.age);
+    const annualIncome = Number(form.annual_income);
 
     if (
-      !Number.isInteger(eligibilityData.age) ||
-      eligibilityData.age < 1 ||
-      eligibilityData.age > 120
+      !Number.isInteger(age) ||
+      age < 1 ||
+      age > 120
     ) {
-      setError(
-        "Please enter a valid age between 1 and 120."
-      );
-      setIsLoading(false);
+      setError("Please enter a valid age between 1 and 120.");
       return;
     }
 
-    if (eligibilityData.annual_income < 0) {
-      setError("Annual income cannot be negative.");
-      setIsLoading(false);
+    if (
+      !Number.isFinite(annualIncome) ||
+      annualIncome < 0
+    ) {
+      setError("Please enter a valid non-negative annual income.");
       return;
     }
+
+    const eligibilityData = {
+      age,
+      gender: form.gender,
+      state: form.state.trim(),
+      category: form.category,
+      occupation: form.occupation.trim(),
+      annual_income: annualIncome,
+    };
+
+    if (!eligibilityData.state || !eligibilityData.occupation) {
+      setError("Please complete all required fields.");
+      return;
+    }
+
+    setError("");
+    setSuccessSafe();
+    setResults([]);
+    setHasSearched(false);
+    setIsLoading(true);
 
     try {
       const data = await checkEligibility(eligibilityData);
 
-      console.log("Eligibility results:", data);
-
-      setResults(data);
+      setResults(Array.isArray(data) ? data : []);
       setHasSearched(true);
-    } catch (error) {
+    } catch (err) {
       setError(
-        error.message ||
+        err.message ||
           "Unable to check eligibility. Please try again."
       );
     } finally {
@@ -92,12 +99,15 @@ function Eligibility() {
     }
   };
 
+  const setSuccessSafe = () => {
+    // Reserved for clearing any future success feedback.
+  };
+
   return (
     <div className="eligibility-page">
       <Navbar />
 
       <main className="eligibility-content">
-        {/* HEADER */}
         <motion.div
           className="eligibility-header"
           initial={{ opacity: 0, y: 15 }}
@@ -125,7 +135,6 @@ function Eligibility() {
           </div>
         </motion.div>
 
-        {/* FORM */}
         <motion.div
           className="eligibility-card"
           initial={{ opacity: 0, y: 20 }}
@@ -149,7 +158,10 @@ function Eligibility() {
           </div>
 
           {error && (
-            <div className="eligibility-error">
+            <div
+              className="eligibility-error"
+              role="alert"
+            >
               {error}
             </div>
           )}
@@ -159,7 +171,6 @@ function Eligibility() {
             className="eligibility-form"
           >
             <div className="eligibility-form-grid">
-              {/* AGE */}
               <div className="eligibility-field">
                 <label htmlFor="eligibility-age">
                   Age
@@ -174,6 +185,7 @@ function Eligibility() {
                     type="number"
                     min="1"
                     max="120"
+                    step="1"
                     placeholder="e.g. 23"
                     value={form.age}
                     onChange={handleChange}
@@ -182,7 +194,6 @@ function Eligibility() {
                 </div>
               </div>
 
-              {/* GENDER */}
               <div className="eligibility-field">
                 <label htmlFor="eligibility-gender">
                   Gender
@@ -195,18 +206,13 @@ function Eligibility() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">
-                    Select gender
-                  </option>
+                  <option value="">Select gender</option>
                   <option value="Male">Male</option>
-                  <option value="Female">
-                    Female
-                  </option>
+                  <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>
               </div>
 
-              {/* STATE */}
               <div className="eligibility-field">
                 <label htmlFor="eligibility-state">
                   State
@@ -223,7 +229,6 @@ function Eligibility() {
                 />
               </div>
 
-              {/* CATEGORY */}
               <div className="eligibility-field">
                 <label htmlFor="eligibility-category">
                   Social category
@@ -236,12 +241,8 @@ function Eligibility() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">
-                    Select category
-                  </option>
-                  <option value="General">
-                    General
-                  </option>
+                  <option value="">Select category</option>
+                  <option value="General">General</option>
                   <option value="OBC">OBC</option>
                   <option value="SC">SC</option>
                   <option value="ST">ST</option>
@@ -249,7 +250,6 @@ function Eligibility() {
                 </select>
               </div>
 
-              {/* OCCUPATION */}
               <div className="eligibility-field">
                 <label htmlFor="eligibility-occupation">
                   Occupation
@@ -266,7 +266,6 @@ function Eligibility() {
                 />
               </div>
 
-              {/* INCOME */}
               <div className="eligibility-field">
                 <label htmlFor="eligibility-income">
                   Annual income
@@ -280,6 +279,7 @@ function Eligibility() {
                     name="annual_income"
                     type="number"
                     min="0"
+                    step="any"
                     placeholder="e.g. 300000"
                     value={form.annual_income}
                     onChange={handleChange}
@@ -314,13 +314,13 @@ function Eligibility() {
           </form>
         </motion.div>
 
-        {/* RESULTS */}
         {hasSearched && (
           <motion.section
             className="eligibility-results"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
+            aria-live="polite"
           >
             <div className="eligibility-results-header">
               <div>
@@ -355,14 +355,8 @@ function Eligibility() {
                   <motion.article
                     key={scheme.id}
                     className="scheme-result-card"
-                    initial={{
-                      opacity: 0,
-                      y: 20,
-                    }}
-                    animate={{
-                      opacity: 1,
-                      y: 0,
-                    }}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{
                       duration: 0.4,
                       delay: index * 0.1,
@@ -396,9 +390,7 @@ function Eligibility() {
                     <div className="scheme-result-section">
                       <div className="scheme-result-section-title">
                         <FileText size={16} />
-                        <span>
-                          Required documents
-                        </span>
+                        <span>Required documents</span>
                       </div>
 
                       <p className="scheme-documents">
@@ -420,9 +412,7 @@ function Eligibility() {
               <div className="eligibility-empty">
                 <Search size={28} />
 
-                <h3>
-                  No matching schemes found
-                </h3>
+                <h3>No matching schemes found</h3>
 
                 <p>
                   We couldn't find schemes matching all
