@@ -22,6 +22,23 @@ import {
 
 import Navbar from "../components/Navbar";
 
+// Fixed filter options
+const CATEGORY_OPTIONS = [
+  "All",
+  "General",
+  "OBC",
+  "SC",
+  "ST",
+  "EWS",
+];
+
+const GENDER_OPTIONS = [
+  "All",
+  "Male",
+  "Female",
+  "Other",
+];
+
 function BrowseSchemes() {
   const [schemes, setSchemes] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState(new Set());
@@ -50,7 +67,6 @@ function BrowseSchemes() {
           getFavorites(),
         ]);
 
-        // Schemes are essential for this page.
         if (schemeResult.status === "rejected") {
           throw schemeResult.reason;
         }
@@ -61,7 +77,6 @@ function BrowseSchemes() {
           Array.isArray(schemeData) ? schemeData : []
         );
 
-        // Favorites are optional.
         if (favoriteResult.status === "fulfilled") {
           const favoriteData = favoriteResult.value;
 
@@ -91,7 +106,7 @@ function BrowseSchemes() {
     loadData();
   }, []);
 
-  // FILTER OPTIONS
+  // DYNAMIC STATE OPTIONS
   const states = useMemo(
     () => [
       "All",
@@ -105,31 +120,9 @@ function BrowseSchemes() {
     [schemes]
   );
 
-  const categories = useMemo(
-    () => [
-      "All",
-      ...new Set(
-        schemes
-          .map((scheme) => scheme.category)
-          .filter(Boolean)
-          .filter((category) => category.toLowerCase() !== "any")
-      ),
-    ],
-    [schemes]
-  );
-
-  const genders = useMemo(
-    () => [
-      "All",
-      ...new Set(
-        schemes
-          .map((scheme) => scheme.gender)
-          .filter(Boolean)
-          .filter((gender) => gender.toLowerCase() !== "any")
-      ),
-    ],
-    [schemes]
-  );
+  // FIXED CATEGORY AND GENDER OPTIONS
+  const categories = CATEGORY_OPTIONS;
+  const genders = GENDER_OPTIONS;
 
   // SEARCH + FILTER + SORT
   const filteredSchemes = useMemo(() => {
@@ -155,19 +148,25 @@ function BrowseSchemes() {
     }
 
     if (categoryFilter !== "All") {
-      result = result.filter(
-        (scheme) =>
-          scheme.category?.toLowerCase() === categoryFilter.toLowerCase() ||
-          scheme.category?.toLowerCase() === "any"
-      );
+      result = result.filter((scheme) => {
+        const category = scheme.category?.trim().toLowerCase();
+
+        return (
+          category === categoryFilter.toLowerCase() ||
+          category === "any"
+        );
+      });
     }
 
     if (genderFilter !== "All") {
-      result = result.filter(
-        (scheme) =>
-          scheme.gender?.toLowerCase() === genderFilter.toLowerCase() ||
-          scheme.gender?.toLowerCase() === "any"
-      );
+      result = result.filter((scheme) => {
+        const gender = scheme.gender?.trim().toLowerCase();
+
+        return (
+          gender === genderFilter.toLowerCase() ||
+          gender === "any"
+        );
+      });
     }
 
     if (sortBy === "name") {
@@ -330,7 +329,7 @@ function BrowseSchemes() {
 
       <main className="browse-container">
         {error && (
-          <div className="favorites-error">
+          <div className="favorites-error" role="alert">
             {error}
           </div>
         )}
