@@ -13,23 +13,22 @@ import { useAuth } from "../context/AuthContext";
 function Navbar() {
   const { isAuthenticated, logout } = useAuth();
 
+  const getLinkClass = ({ isActive }) =>
+    isActive ? "navbar-link active" : "navbar-link";
+
   return (
-    <nav className="navbar">
+    <nav className="navbar" aria-label="Main navigation">
       <div className="navbar-inner">
         <Link to="/" className="navbar-brand">
           <div className="navbar-brand-icon">
-            <Sparkles size={19} />
+            <Sparkles size={19} aria-hidden="true" />
           </div>
           <span>SchemePilot</span>
         </Link>
 
         <div className="navbar-actions">
-          <NavLink
-            to="/"
-            end
-            className="navbar-link"
-          >
-            <Home size={16} />
+          <NavLink to="/" end className={getLinkClass}>
+            <Home size={16} aria-hidden="true" />
             Home
           </NavLink>
 
@@ -37,16 +36,14 @@ function Navbar() {
             <>
               <NavLink
                 to="/dashboard"
-                className="navbar-link"
+                end
+                className={getLinkClass}
               >
                 Dashboard
               </NavLink>
 
-              <NavLink
-                to="/profile"
-                className="navbar-link"
-              >
-                <User size={16} />
+              <NavLink to="/profile" className={getLinkClass}>
+                <User size={16} aria-hidden="true" />
                 Profile
               </NavLink>
 
@@ -55,25 +52,26 @@ function Navbar() {
                 onClick={logout}
                 className="navbar-button navbar-button-outline"
               >
-                <LogOut size={16} />
+                <LogOut size={16} aria-hidden="true" />
                 Logout
               </button>
             </>
           ) : (
             <>
-              <NavLink
-                to="/login"
-                className="navbar-link"
-              >
-                <LogIn size={16} />
+              <NavLink to="/login" className={getLinkClass}>
+                <LogIn size={16} aria-hidden="true" />
                 Login
               </NavLink>
 
               <NavLink
                 to="/register"
-                className="navbar-button navbar-button-primary"
+                className={({ isActive }) =>
+                  isActive
+                    ? "navbar-button navbar-button-primary active"
+                    : "navbar-button navbar-button-primary"
+                }
               >
-                <UserPlus size={16} />
+                <UserPlus size={16} aria-hidden="true" />
                 Get started
               </NavLink>
             </>
