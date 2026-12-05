@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import {
@@ -56,11 +57,10 @@ function Home() {
 
   return (
     <div className="app">
-      {/* Shared Navbar */}
       <Navbar />
 
-      {/* Hero */}
       <main>
+        {/* HERO */}
         <section className="hero">
           <div className="hero-background-glow glow-one" />
           <div className="hero-background-glow glow-two" />
@@ -88,12 +88,18 @@ function Home() {
             </p>
 
             <div className="hero-actions">
-              <Link to="/register" className="sp-button sp-button-primary sp-button-lg">
+              <Link
+                to="/register"
+                className="sp-button sp-button-primary sp-button-lg"
+              >
                 Check My Eligibility
                 <ArrowRight size={18} />
               </Link>
 
-              <Link to="/schemes" className="sp-button sp-button-secondary sp-button-lg">
+              <Link
+                to="/schemes"
+                className="sp-button sp-button-secondary sp-button-lg"
+              >
                 Explore Schemes
               </Link>
             </div>
@@ -116,7 +122,7 @@ function Home() {
             </div>
           </motion.div>
 
-          {/* Eligibility Card */}
+          {/* ILLUSTRATIVE PREVIEW */}
           <motion.div
             className="eligibility-preview"
             initial={{ opacity: 0, x: 40 }}
@@ -125,8 +131,10 @@ function Home() {
           >
             <div className="preview-header">
               <div>
-                <p className="preview-label">ELIGIBILITY SNAPSHOT</p>
-                <h3>Your profile is ready</h3>
+                <p className="preview-label">
+                  ILLUSTRATIVE PROFILE
+                </p>
+                <h3>Example eligibility profile</h3>
               </div>
 
               <div className="preview-check">
@@ -162,8 +170,8 @@ function Home() {
               </div>
 
               <div>
-                <span>Potential matches</span>
-                <strong>12 schemes found</strong>
+                <span>Personalized results</span>
+                <strong>Based on your profile</strong>
               </div>
             </div>
 
@@ -174,11 +182,11 @@ function Home() {
           </motion.div>
         </section>
 
-        {/* Stats */}
+        {/* PLATFORM HIGHLIGHTS */}
         <section className="stats-section">
           <div className="stat">
-            <strong>100+</strong>
-            <span>Government schemes</span>
+            <strong>One place</strong>
+            <span>Scheme discovery</span>
           </div>
 
           <div className="stat-divider" />
@@ -191,20 +199,20 @@ function Home() {
           <div className="stat-divider" />
 
           <div className="stat">
-            <strong>Free</strong>
-            <span>For everyone</span>
+            <strong>Personalized</strong>
+            <span>Profile-based results</span>
           </div>
 
           <div className="stat-divider" />
 
           <div className="stat">
-            <strong>24/7</strong>
-            <span>Scheme discovery</span>
+            <strong>Free</strong>
+            <span>Platform access</span>
           </div>
         </section>
 
-        {/* Features */}
-        <section className="section features-section">
+        {/* FEATURES */}
+        <section className="section features-section" id="about">
           <div className="section-heading">
             <div className="section-label">WHY SCHEMEPILOT</div>
 
@@ -252,7 +260,7 @@ function Home() {
           </div>
         </section>
 
-        {/* How it works */}
+        {/* HOW IT WORKS */}
         <section className="section how-section" id="how-it-works">
           <div className="section-heading centered">
             <div className="section-label">HOW IT WORKS</div>
@@ -307,7 +315,10 @@ function Home() {
               government schemes for you.
             </p>
 
-           <Link to="/register" className="sp-button sp-button-primary sp-button-lg light-button">
+            <Link
+              to="/register"
+              className="sp-button sp-button-primary sp-button-lg light-button"
+            >
               Check My Eligibility
               <ArrowRight size={18} />
             </Link>
@@ -315,7 +326,7 @@ function Home() {
         </section>
       </main>
 
-      {/* Footer */}
+      {/* FOOTER */}
       <footer className="footer">
         <div className="footer-main">
           <div className="footer-brand">
