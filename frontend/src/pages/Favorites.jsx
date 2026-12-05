@@ -12,13 +12,12 @@ import {
   getFavorites,
   removeFavorite,
 } from "../services/api";
-
 import Navbar from "../components/Navbar";
 
 function Favorites() {
   const [favorites, setFavorites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [removingId, setRemovingId] = useState(null);
+  const [removingIds, setRemovingIds] = useState(new Set());
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -28,12 +27,10 @@ function Favorites() {
         setError("");
 
         const data = await getFavorites();
-
         setFavorites(Array.isArray(data) ? data : []);
       } catch (err) {
         setError(
-          err.message ||
-            "Unable to load your saved schemes."
+          err.message || "Unable to load your saved schemes."
         );
       } finally {
         setIsLoading(false);
@@ -45,23 +42,24 @@ function Favorites() {
 
   const handleRemove = async (schemeId) => {
     try {
-      setRemovingId(schemeId);
+      setRemovingIds((current) => new Set(current).add(schemeId));
       setError("");
 
       await removeFavorite(schemeId);
 
       setFavorites((current) =>
-        current.filter(
-          (scheme) => scheme.id !== schemeId
-        )
+        current.filter((scheme) => scheme.id !== schemeId)
       );
     } catch (err) {
       setError(
-        err.message ||
-          "Unable to remove this favorite."
+        err.message || "Unable to remove this favorite."
       );
     } finally {
-      setRemovingId(null);
+      setRemovingIds((current) => {
+        const updated = new Set(current);
+        updated.delete(schemeId);
+        return updated;
+      });
     }
   };
 
@@ -70,12 +68,16 @@ function Favorites() {
       <div className="favorites-page">
         <Navbar />
 
-        <div className="favorites-loading">
+        <div
+          className="favorites-loading"
+          role="status"
+          aria-live="polite"
+        >
           <Loader2
             size={34}
             className="favorites-spinner"
+            aria-hidden="true"
           />
-
           <p>Loading your saved schemes...</p>
         </div>
       </div>
@@ -87,10 +89,7 @@ function Favorites() {
       <Navbar />
 
       <header className="favorites-header">
-        <Link
-          to="/dashboard"
-          className="favorites-back-link"
-        >
+        <Link to="/dashboard" className="favorites-back-link">
           ← Back to Dashboard
         </Link>
 
@@ -101,7 +100,6 @@ function Favorites() {
 
           <div>
             <h1>Saved Schemes</h1>
-
             <p>
               Keep track of government schemes you want
               to explore later.
@@ -124,7 +122,6 @@ function Favorites() {
             </div>
 
             <h2>No saved schemes yet</h2>
-
             <p>
               Browse government schemes and save the ones
               you want to come back to.
@@ -143,7 +140,6 @@ function Favorites() {
             <div className="favorites-summary">
               <div>
                 <h2>Your saved schemes</h2>
-
                 <p>
                   {favorites.length} scheme
                   {favorites.length !== 1 ? "s" : ""} saved
@@ -159,74 +155,75 @@ function Favorites() {
               </Link>
             </div>
 
-            <section className="favorites-grid">
-              {favorites.map((scheme, index) => (
-                <motion.article
-                  key={scheme.id}
-                  className="favorite-card"
-                  initial={{
-                    opacity: 0,
-                    y: 18,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                  }}
-                  transition={{
-                    duration: 0.3,
-                    delay: index * 0.05,
-                  }}
-                >
-                  <div className="favorite-card-top">
-                    <span className="favorite-category">
-                      {scheme.category ||
-                        "Government Scheme"}
-                    </span>
+            <section
+              className="favorites-grid"
+              aria-label="Your saved schemes"
+            >
+              {favorites.map((scheme, index) => {
+                const isRemoving = removingIds.has(scheme.id);
 
-                    <button
-                      type="button"
-                      className="favorite-remove-button"
-                      onClick={() =>
-                        handleRemove(scheme.id)
-                      }
-                      disabled={
-                        removingId === scheme.id
-                      }
-                      title="Remove from favorites"
-                      aria-label={`Remove ${scheme.name} from favorites`}
-                    >
-                      {removingId === scheme.id ? (
-                        <Loader2
-                          size={18}
-                          className="favorites-spinner"
-                        />
-                      ) : (
-                        <Trash2 size={18} />
-                      )}
-                    </button>
-                  </div>
-
-                  <h3>{scheme.name}</h3>
-
-                  <p className="favorite-description">
-                    {scheme.description}
-                  </p>
-
-                  <div className="favorite-benefit">
-                    <span>Benefits</span>
-
-                    <p>{scheme.benefits}</p>
-                  </div>
-
-                  <Link
-                    to={`/schemes/${scheme.id}`}
-                    className="sp-button sp-button-secondary sp-button-sm"
+                return (
+                  <motion.article
+                    key={scheme.id}
+                    className="favorite-card"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.3,
+                      delay: index * 0.05,
+                    }}
                   >
-                    View scheme details
-                    <ArrowRight size={17} />
-                  </Link>
-                </motion.article>
-              ))}
+                    <div className="favorite-card-top">
+                      <span className="favorite-category">
+                        {scheme.category || "Government Scheme"}
+                      </span>
+
+                      <button
+                        type="button"
+                        className="favorite-remove-button"
+                        onClick={() => handleRemove(scheme.id)}
+                        disabled={isRemoving}
+                        title="Remove from favorites"
+                        aria-label={`Remove ${scheme.name || "scheme"} from favorites`}
+                        aria-busy={isRemoving}
+                      >
+                        {isRemoving ? (
+                          <Loader2
+                            size={18}
+                            className="favorites-spinner"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Trash2 size={18} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+
+                    <h3>{scheme.name || "Untitled Scheme"}</h3>
+
+                    <p className="favorite-description">
+                      {scheme.description ||
+                        "No description available."}
+                    </p>
+
+                    <div className="favorite-benefit">
+                      <span>Benefits</span>
+                      <p>
+                        {scheme.benefits ||
+                          "Benefit information not available."}
+                      </p>
+                    </div>
+
+                    <Link
+                      to={`/schemes/${scheme.id}`}
+                      className="sp-button sp-button-secondary sp-button-sm"
+                    >
+                      View scheme details
+                      <ArrowRight size={17} />
+                    </Link>
+                  </motion.article>
+                );
+              })}
             </section>
           </>
         )}
