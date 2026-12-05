@@ -18,6 +18,36 @@ import { useEffect, useState } from "react";
 import { getSchemeById } from "../services/api";
 import Navbar from "../components/Navbar";
 
+const formatCriteria = (value) => {
+  if (
+    value === null ||
+    value === undefined ||
+    String(value).trim() === ""
+  ) {
+    return "Not specified";
+  }
+
+  return value;
+};
+
+const getSafeExternalUrl = (value) => {
+  if (!value || typeof value !== "string") {
+    return null;
+  }
+
+  try {
+    const url = new URL(value.trim());
+
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return null;
+    }
+
+    return url.href;
+  } catch {
+    return null;
+  }
+};
+
 function SchemeDetails() {
   const { schemeId } = useParams();
 
@@ -26,24 +56,38 @@ function SchemeDetails() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let isActive = true;
+
     const loadScheme = async () => {
       try {
         setIsLoading(true);
         setError("");
+        setScheme(null);
 
         const data = await getSchemeById(schemeId);
-        setScheme(data);
-      } catch (error) {
-        setScheme(null);
-        setError(
-          error.message || "Unable to load scheme details."
-        );
+
+        if (isActive) {
+          setScheme(data);
+        }
+      } catch (err) {
+        if (isActive) {
+          setScheme(null);
+          setError(
+            err.message || "Unable to load scheme details."
+          );
+        }
       } finally {
-        setIsLoading(false);
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
     };
 
     loadScheme();
+
+    return () => {
+      isActive = false;
+    };
   }, [schemeId]);
 
   if (isLoading) {
@@ -51,7 +95,11 @@ function SchemeDetails() {
       <div className="scheme-details-loading">
         <Navbar />
 
-        <div className="scheme-details-loading-content">
+        <div
+          className="scheme-details-loading-content"
+          role="status"
+          aria-live="polite"
+        >
           <div className="protected-loading-spinner" />
           <p>Loading scheme details...</p>
         </div>
@@ -76,10 +124,10 @@ function SchemeDetails() {
             </p>
 
             <Link
-              to="/eligibility"
+              to="/schemes"
               className="sp-button sp-button-primary"
             >
-              Back to results
+              Back to schemes
             </Link>
           </div>
         </main>
@@ -90,17 +138,43 @@ function SchemeDetails() {
   const incomeLimit =
     scheme.income_limit !== null &&
     scheme.income_limit !== undefined
-      ? `₹${Number(
-          scheme.income_limit
-        ).toLocaleString("en-IN")}`
+      ? `₹${Number(scheme.income_limit).toLocaleString("en-IN")}`
       : "Not specified";
+
+  const minAge = scheme.min_age;
+  const maxAge = scheme.max_age;
+
+  let ageCriteria = "Not specified";
+
+  if (minAge != null && maxAge != null) {
+    ageCriteria = `${minAge} – ${maxAge} years`;
+  } else if (minAge != null) {
+    ageCriteria = `${minAge} years and above`;
+  } else if (maxAge != null) {
+    ageCriteria = `Up to ${maxAge} years`;
+  }
+
+  const requiredDocuments =
+    typeof scheme.required_documents === "string"
+      ? scheme.required_documents
+          .split(/\r?\n|,\s*/)
+          .map((document) => document.trim())
+          .filter(Boolean)
+      : [];
+
+  const applicationUrl = getSafeExternalUrl(
+    scheme.application_link
+  );
+
+  const officialUrl = getSafeExternalUrl(
+    scheme.official_website
+  );
 
   return (
     <div className="scheme-details-page">
       <Navbar />
 
       <main className="scheme-details-content">
-        {/* HERO */}
         <motion.section
           className="scheme-details-hero"
           initial={{ opacity: 0, y: 20 }}
@@ -114,27 +188,25 @@ function SchemeDetails() {
           <div className="scheme-details-hero-content">
             <div className="scheme-details-badge">
               <CheckCircle2 size={15} />
-              Eligibility match
+              Scheme details
             </div>
 
-            <h1>{scheme.name}</h1>
-            <p>{scheme.description}</p>
+            <h1>{scheme.name || "Untitled Scheme"}</h1>
+
+            <p>
+              {scheme.description ||
+                "No description available for this scheme."}
+            </p>
           </div>
         </motion.section>
 
-        {/* MAIN GRID */}
         <div className="scheme-details-grid">
-          {/* LEFT CONTENT */}
           <motion.div
             className="scheme-details-main"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.45,
-              delay: 0.1,
-            }}
+            transition={{ duration: 0.45, delay: 0.1 }}
           >
-            {/* BENEFITS */}
             <section className="scheme-details-card">
               <div className="scheme-details-section-heading">
                 <div className="scheme-details-section-icon">
@@ -148,11 +220,13 @@ function SchemeDetails() {
               </div>
 
               <div className="scheme-details-section-content">
-                <p>{scheme.benefits}</p>
+                <p>
+                  {scheme.benefits ||
+                    "Benefit information is not available."}
+                </p>
               </div>
             </section>
 
-            {/* DOCUMENTS */}
             <section className="scheme-details-card">
               <div className="scheme-details-section-heading">
                 <div className="scheme-details-section-icon">
@@ -166,22 +240,22 @@ function SchemeDetails() {
               </div>
 
               <div className="scheme-details-documents">
-                {scheme.required_documents
-                  ?.split(/\r?\n|,\s*/)
-                  .filter(Boolean)
-                  .map((document, index) => (
+                {requiredDocuments.length > 0 ? (
+                  requiredDocuments.map((document, index) => (
                     <div
                       key={`${document}-${index}`}
                       className="scheme-document-item"
                     >
                       <CheckCircle2 size={16} />
-                      <span>{document.trim()}</span>
+                      <span>{document}</span>
                     </div>
-                  ))}
+                  ))
+                ) : (
+                  <p>No document information available.</p>
+                )}
               </div>
             </section>
 
-            {/* ELIGIBILITY */}
             <section className="scheme-details-card">
               <div className="scheme-details-section-heading">
                 <div className="scheme-details-section-icon">
@@ -197,29 +271,27 @@ function SchemeDetails() {
               <div className="scheme-criteria-grid">
                 <div className="scheme-criteria-item">
                   <span>Age</span>
-                  <strong>
-                    {scheme.min_age} – {scheme.max_age} years
-                  </strong>
+                  <strong>{ageCriteria}</strong>
                 </div>
 
                 <div className="scheme-criteria-item">
                   <span>State</span>
-                  <strong>{scheme.state}</strong>
+                  <strong>{formatCriteria(scheme.state)}</strong>
                 </div>
 
                 <div className="scheme-criteria-item">
                   <span>Category</span>
-                  <strong>{scheme.category}</strong>
+                  <strong>{formatCriteria(scheme.category)}</strong>
                 </div>
 
                 <div className="scheme-criteria-item">
                   <span>Gender</span>
-                  <strong>{scheme.gender}</strong>
+                  <strong>{formatCriteria(scheme.gender)}</strong>
                 </div>
 
                 <div className="scheme-criteria-item">
                   <span>Occupation</span>
-                  <strong>{scheme.occupation}</strong>
+                  <strong>{formatCriteria(scheme.occupation)}</strong>
                 </div>
 
                 <div className="scheme-criteria-item">
@@ -230,15 +302,11 @@ function SchemeDetails() {
             </section>
           </motion.div>
 
-          {/* RIGHT SIDEBAR */}
           <motion.aside
             className="scheme-details-sidebar"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.45,
-              delay: 0.15,
-            }}
+            transition={{ duration: 0.45, delay: 0.15 }}
           >
             <div className="scheme-details-action-card">
               <div className="scheme-details-action-icon">
@@ -252,9 +320,9 @@ function SchemeDetails() {
                 application portal to learn more and apply.
               </p>
 
-              {scheme.application_link && (
+              {applicationUrl && (
                 <a
-                  href={scheme.application_link}
+                  href={applicationUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="scheme-details-primary-button sp-button sp-button-primary"
@@ -264,9 +332,9 @@ function SchemeDetails() {
                 </a>
               )}
 
-              {scheme.official_website && (
+              {officialUrl && (
                 <a
-                  href={scheme.official_website}
+                  href={officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="scheme-details-secondary-button sp-button sp-button-secondary"
@@ -274,6 +342,12 @@ function SchemeDetails() {
                   Official website
                   <ExternalLink size={16} />
                 </a>
+              )}
+
+              {!applicationUrl && !officialUrl && (
+                <p>
+                  Application links are currently unavailable.
+                </p>
               )}
             </div>
 
@@ -301,7 +375,7 @@ function SchemeDetails() {
 
                 <div>
                   <span>Eligibility</span>
-                  <strong>Matched your profile</strong>
+                  <strong>Review criteria above</strong>
                 </div>
               </div>
             </div>
