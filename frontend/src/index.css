@@ -4510,22 +4510,41 @@ p {
    ========================================================= */
 
 @media (max-width: 700px) {
-  .how-section {
-    padding-top: 55px !important;
-    padding-bottom: 65px !important;
+  .navbar-inner {
+    min-height: 64px;
+    padding: 10px 5%;
+    flex-wrap: wrap;
+    row-gap: 10px;
   }
 
-  .how-section .section-heading.centered {
-    margin-bottom: 32px !important;
+  .navbar-brand {
+    font-size: 18px;
   }
 
-  .how-section .step-card {
-    min-height: auto;
-    padding: 28px;
+  .navbar-brand-icon {
+    width: 33px;
+    height: 33px;
   }
 
-  .features-section {
-    padding-bottom: 60px;
+  .navbar-actions {
+    flex: 1 1 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .navbar-link {
+    display: inline-flex;
+    padding: 8px 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .navbar-button {
+    padding: 8px 11px;
+    font-size: 12px;
   }
 }
 
