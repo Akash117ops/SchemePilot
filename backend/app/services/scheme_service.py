@@ -23,6 +23,8 @@ def create_scheme(db: Session, scheme: SchemeCreate):
         min_age=scheme.min_age,
         max_age=scheme.max_age,
         income_limit=scheme.income_limit,
+        source_url=scheme.source_url,
+        eligibility_verified=scheme.eligibility_verified,
     )
 
     db.add(new_scheme)
@@ -51,6 +53,8 @@ def update_scheme(db: Session, scheme_id: int, updated_scheme: SchemeCreate):
     scheme.min_age = updated_scheme.min_age
     scheme.max_age = updated_scheme.max_age
     scheme.income_limit = updated_scheme.income_limit
+    scheme.source_url = updated_scheme.source_url
+    scheme.eligibility_verified = updated_scheme.eligibility_verified
 
     db.commit()
     db.refresh(scheme)
@@ -84,6 +88,9 @@ def get_scheme_by_id(db: Session, scheme_id: int):
 
 def _get_eligible_schemes_query(db: Session, user):
     query = db.query(Scheme)
+    query = query.filter(
+    Scheme.eligibility_verified.is_(True)
+)
 
     query = query.filter(
         or_(

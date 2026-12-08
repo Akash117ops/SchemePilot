@@ -10,14 +10,18 @@ class SchemeCreate(BaseModel):
     required_documents: str | None = None
     application_link: str | None = None
     official_website: str | None = None
+    source_url: str | None = None
 
     state: str
     category: str | None = None
     gender: str | None = None
     occupation: str | None = None
+
     min_age: int | None = None
     max_age: int | None = None
     income_limit: int | None = None
+
+    eligibility_verified: bool = False
 
 
 class SchemeCardResponse(BaseModel):
@@ -26,6 +30,7 @@ class SchemeCardResponse(BaseModel):
     description: str
     benefits: str | None = None
     required_documents: str | None = None
+    eligibility_verified: bool
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -39,13 +44,17 @@ class SchemeResponse(BaseModel):
     required_documents: str | None = None
     application_link: str | None = None
     official_website: str | None = None
+    source_url: str | None = None
 
     state: str
     category: str | None = None
     gender: str | None = None
     occupation: str | None = None
+
     min_age: int | None = None
     max_age: int | None = None
     income_limit: int | None = None
+
+    eligibility_verified: bool
 
     model_config = ConfigDict(from_attributes=True)

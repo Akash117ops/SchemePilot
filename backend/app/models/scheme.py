@@ -1,5 +1,5 @@
 
-from sqlalchemy import Column, Integer, String, Text
+from sqlalchemy import Column, Integer, String, Text, Boolean
 
 from app.database import Base
 
@@ -15,6 +15,7 @@ class Scheme(Base):
     required_documents = Column(Text, nullable=True)
     application_link = Column(String, nullable=True)
     official_website = Column(String, nullable=True)
+    source_url = Column(String, nullable=True)
 
     state = Column(String, nullable=False)
     category = Column(String, nullable=True)
@@ -24,3 +25,10 @@ class Scheme(Base):
     min_age = Column(Integer, nullable=True)
     max_age = Column(Integer, nullable=True)
     income_limit = Column(Integer, nullable=True)
+
+    eligibility_verified = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
