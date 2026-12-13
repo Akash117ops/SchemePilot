@@ -25,6 +25,7 @@ def create_scheme(db: Session, scheme: SchemeCreate):
         income_limit=scheme.income_limit,
         source_url=scheme.source_url,
         eligibility_verified=scheme.eligibility_verified,
+        eligibility_questions=scheme.eligibility_questions,
     )
 
     db.add(new_scheme)
@@ -55,6 +56,7 @@ def update_scheme(db: Session, scheme_id: int, updated_scheme: SchemeCreate):
     scheme.income_limit = updated_scheme.income_limit
     scheme.source_url = updated_scheme.source_url
     scheme.eligibility_verified = updated_scheme.eligibility_verified
+    scheme.eligibility_questions = updated_scheme.eligibility_questions
 
     db.commit()
     db.refresh(scheme)

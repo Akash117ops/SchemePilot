@@ -1,4 +1,6 @@
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -22,6 +24,7 @@ class SchemeCreate(BaseModel):
     income_limit: int | None = None
 
     eligibility_verified: bool = False
+    eligibility_questions: dict[str, Any] | None = None
 
 
 class SchemeCardResponse(BaseModel):
@@ -56,5 +59,6 @@ class SchemeResponse(BaseModel):
     income_limit: int | None = None
 
     eligibility_verified: bool
+    eligibility_questions: dict[str, Any] | None = None
 
     model_config = ConfigDict(from_attributes=True)

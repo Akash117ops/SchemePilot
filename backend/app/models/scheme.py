@@ -1,5 +1,7 @@
 
+
 from sqlalchemy import Column, Integer, String, Text, Boolean
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.database import Base
 
@@ -32,3 +34,5 @@ class Scheme(Base):
         default=False,
         server_default="false",
     )
+
+    eligibility_questions = Column(JSONB, nullable=True)
